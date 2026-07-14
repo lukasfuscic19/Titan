@@ -1,6 +1,14 @@
 # Acknowledgments
 
-Odysseus stands on the shoulders of a lot of open-source work. This file
+## TITAN
+
+**TITAN** (by Fugarius) is a fork of [Odysseus](https://github.com/pewdiepie-archdaemon/odysseus), licensed under **AGPL-3.0-or-later**. Original Odysseus copyright and license terms still apply to adapted portions; this repository adds TITAN UI, image pipeline, Fugassa, and related modules on top of that baseline.
+
+---
+
+## Upstream and dependencies
+
+TITAN and Odysseus stand on the shoulders of a lot of open-source work. This file
 credits the projects whose code, assets, or designs are included in or
 adapted by this repository, and notes their licenses.
 

@@ -1,76 +1,64 @@
 <p align="center">
-  <img src="docs/odysseus-wordmark.png" alt="Odysseus" width="280">
+  <img src="static/icons/icon-512.png" alt="TITAN" width="120">
 </p>
 
+<h1 align="center">TITAN</h1>
+
 <p align="center">
-  A self-hosted AI workspace for chat, agents, research, documents, email, notes, calendar, and local model workflows.
+  <strong>by Fugarius</strong><br>
+  Self-hosted AI workspace — chat, agents, documents, image pipeline, and <strong>Fugassa</strong> (D&amp;D campaign engine).
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick Start</a> ·
-  <a href="docs/setup.md">Setup Guide</a> ·
+  <a href="docs/setup.md">Setup</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
 <p align="center">
-  <a href="https://repology.org/project/odysseus-ai/versions"><img src="https://repology.org/badge/vertical-allrepos/odysseus-ai.svg" alt="Packaging status"></a>
-</p>
-
-<p align="center">
-  <img src="docs/odysseus.jpg" alt="Odysseus interface">
+  Forked from <a href="https://github.com/pewdiepie-archdaemon/odysseus">Odysseus</a> (AGPL-3.0). Upstream credits in <a href="ACKNOWLEDGMENTS.md">ACKNOWLEDGMENTS.md</a>.
 </p>
 
 ---
 
 ## Quick Start
 
-> `dev` is the default branch and gets the newest changes first. Use [`main`](https://github.com/pewdiepie-archdaemon/odysseus/tree/main) if you want the more curated branch.
-
 ```bash
-git clone https://github.com/pewdiepie-archdaemon/odysseus.git
-cd odysseus
+git clone https://github.com/lukasfuscic19/Titan.git
+cd Titan
 cp .env.example .env
 docker compose up -d --build
 ```
 
 Open `http://localhost:7000` when the containers are healthy. The first admin password is printed in `docker compose logs odysseus`.
 
-Native installs, GPU notes, Windows/macOS instructions, HTTPS, and configuration live in the [setup guide](docs/setup.md).
+For GPU notes, native installs, HTTPS, and local dev overlays see [docs/setup.md](docs/setup.md). Copy `docker-compose.override.example.yml` to `docker-compose.override.yml` only on your machine — never commit it.
 
-## Features
+## What TITAN adds
 
-- **Chat + Agents** — local/API models, tools, MCP, files, shell, skills, and memory.
-- **Cookbook** — hardware-aware model recommendations, downloads, and serving.
-- **Deep Research** — multi-step web research with source reading and report generation.
-- **Compare** — blind side-by-side model testing and synthesis.
-- **Documents** — writing-first editor with AI edits, suggestions, Markdown, HTML, CSV, and syntax highlighting.
-- **Email** — IMAP/SMTP inbox with triage, tags, summaries, reminders, and reply drafts.
-- **Notes, Tasks + Calendar** — reminders, todos, scheduled agent tasks, and CalDAV sync.
-- **Extras** — gallery/image editor, themes, uploads, web search, presets, sessions, and 2FA.
+On top of the Odysseus workspace baseline:
 
-## Demo
+- **TITAN UI** — rebrand, icon rail, model hub, scheduler panel, image studio wiring.
+- **Image pipeline** — sd.cpp scheduler integration, ControlNet, gallery provenance.
+- **Fugassa** — D&amp;D 5e campaign wizard, gameplay HUD, TTS (Supertonic), asset jobs.
+- **TTS** — Supertonic pipeline and voice manifest for GM narration.
 
-A full hover-to-play tour lives on the landing page: [`docs/index.html`](docs/index.html).
+## Features (workspace)
+
+- **Chat + Agents** — local/API models, tools, MCP, files, shell, skills, memory.
+- **Documents, Email, Notes, Tasks, Calendar** — writing-first editor, IMAP/SMTP, CalDAV.
+- **Research + Compare** — multi-step web research, blind model comparison.
+- **Gallery + Image editor** — generation, edits, themes, uploads, sessions, 2FA.
 
 ## Contributing
 
-Help is welcome. The best entry points are fresh-install testing, provider setup bugs, mobile/editor polish, docs, and small focused refactors. See [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md).
+This is a personal fork. See [CONTRIBUTING.md](CONTRIBUTING.md) for branch model and checks.
 
 ## Security
 
-Odysseus is a self-hosted workspace with powerful local tools. Keep auth enabled, keep private data out of Git, and do not expose raw model/service ports publicly. Deployment details are in the [setup guide](docs/setup.md#security-notes).
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=pewdiepie-archdaemon%2Fodysseus&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=pewdiepie-archdaemon/odysseus&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=pewdiepie-archdaemon/odysseus&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=pewdiepie-archdaemon/odysseus&type=date&legend=top-left" />
- </picture>
-</a>
+TITAN is a self-hosted workspace with powerful local tools. Keep auth enabled, keep private data out of Git (`data/` is gitignored), and do not expose raw model/service ports publicly. Details in [SECURITY.md](SECURITY.md) and [docs/setup.md](docs/setup.md#security-notes).
 
 ## License
 
-AGPL-3.0-or-later -- see [LICENSE](LICENSE) and [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
+AGPL-3.0-or-later — see [LICENSE](LICENSE) and [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
