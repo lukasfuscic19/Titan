@@ -1,8 +1,6 @@
 """Provider classification from a base URL (REAL src.llm_core).
 
-ROADMAP "Backend → more tests around ... provider setup" and "Provider
-setup/probing audit for Anthropic, Gemini, Groq, xAI, OpenRouter, OpenAI, and
-DeepSeek". `test_provider_endpoints.py` already pins URL/header *building*; this
+`test_provider_endpoints.py` already pins URL/header *building*; this
 module pins the two pieces of provider setup that decide WHICH provider an
 endpoint is:
 

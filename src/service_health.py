@@ -1,11 +1,9 @@
 """Consolidated service health / degraded-state reporting.
 
-ROADMAP: "Better degraded-state reporting for ChromaDB, SearXNG, email, ntfy,
-and provider probes." There was no single readout of which subsystems are
-actually working — `/api/health` is only a liveness ping and each subsystem's
-signal lives in a different module. This collects them into one uniform,
-*non-intrusive* report (no test push is sent, no real search is run), so the
-admin endpoint built on top of it is safe to poll.
+Collects subsystem status into one uniform, *non-intrusive* report (no test
+push is sent, no real search is run), so the admin endpoint built on top of
+it is safe to poll. `/api/health` is only a liveness ping; this module
+covers ChromaDB, SearXNG, email, ntfy, and provider probes in one place.
 
 Each probe returns:
 

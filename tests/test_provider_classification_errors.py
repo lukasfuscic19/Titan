@@ -5,7 +5,7 @@ separate from provider identification.
 
   * `_format_upstream_error` — turns a raw upstream HTTP status + body into the
     one-line, provider-aware message the UI shows ("Provider probes" degraded
-    reporting in the roadmap).
+    reporting).
 
 conftest.py stubs the heavy deps (sqlalchemy, src.database), so importing the
 real module is side-effect free.

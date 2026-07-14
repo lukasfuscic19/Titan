@@ -1,5 +1,5 @@
 ---
-tags: [project/titan, project/fugassa, roadmap, plan, tts, audio]
+tags: [project/titan, project/fugassa, plan, tts, audio]
 created: 2026-07-13
 status: approved
 aliases: [Fugassa TTS plan, Fugassa GM narration]

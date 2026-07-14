@@ -1,4 +1,4 @@
-"""Pin the dialog accessibility semantics added for the roadmap a11y pass.
+"""Pin the dialog accessibility semantics from the a11y pass.
 
 Screen readers only announce "dialog" (and its name) when the container
 carries role="dialog" plus an accessible name. These checks lock that in for

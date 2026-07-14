@@ -1,6 +1,5 @@
 """Endpoint probing behaviour (REAL routes.model_routes helpers).
 
-ROADMAP "Backend → more tests around endpoint probing and provider setup".
 TestSetupProbeSafety in test_model_routes.py already covers the keyed-vs-unkeyed
 curated-fallback safety of `_probe_endpoint`. This module pins the rest of the
 probe surface that drives endpoint setup and degraded-state reporting:

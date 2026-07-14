@@ -5,7 +5,7 @@
 This document plans future oversized test-file splits using current repo data.
 It does not move files, rewrite assertions, extract helpers, or change CI.
 
-## Roadmap context
+## Issue context
 
 - Issue: #3983
 - Parent tracker: #2523

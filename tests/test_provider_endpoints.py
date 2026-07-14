@@ -8,7 +8,7 @@ real `src.endpoint_resolver`, so it fails the moment the shipped resolution
 logic stops matching documented provider behavior. `conftest.py` stubs the
 heavy deps (sqlalchemy, `src.database`), so the import is side-effect free.
 
-Covers every provider named in ROADMAP.md "Provider setup/probing audit":
+Covers every provider in the provider setup/probing audit:
 Anthropic, Gemini, Groq, xAI, OpenRouter, OpenAI, DeepSeek — plus Ollama
 (local + cloud) and the Tailscale self-host fallback.
 """
@@ -199,7 +199,7 @@ def test_ollama_api_root(base, expected):
 
 
 # ── resolve_url: Tailscale self-host fallback ──
-# ROADMAP flags plain-HTTP Tailscale URLs as a self-host trap; resolve_url is
+# Plain-HTTP Tailscale URLs are a self-host trap; resolve_url is
 # the hop that rewrites an unresolvable hostname to its Tailscale IP.
 
 class TestResolveUrlTailscale:

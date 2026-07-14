@@ -246,7 +246,7 @@ Run validation locally before opening or approving a PR. Practical checks:
 - A fresh audit worktree when changing the helpers themselves, so stale
   `__pycache__` or import state cannot mask a regression.
 
-## Current roadmap
+## Planned test work
 
 1. Import-state cleanup - complete.
 2. Document helper conventions (this file).
