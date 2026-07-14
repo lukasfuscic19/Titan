@@ -928,12 +928,6 @@ function initializeEventListeners() {
   // Tasks tool button
   const toolTasksBtn = el('tool-tasks-btn');
   if (toolTasksBtn) {
-  // Agents buttons (sidebar + rail)
-  const agentsBtns = [el("rail-agents"), el("tool-agents-btn")].filter(Boolean);
-  agentsBtns.forEach(btn => {
-    btn.addEventListener("click", () => {
-    });
-  });
     toolTasksBtn.addEventListener('click', () => {
       if (tasksModule) {
         tasksModule.isTasksOpen() ? tasksModule.closeTasks() : tasksModule.openTasks();
@@ -3539,16 +3533,6 @@ function startOdysseusApp() {
   if (_railSettings) {
     _railSettings.addEventListener('click', () => {
       if (settingsModule) settingsModule.open();
-    });
-  }
-
-  // Rail: admin button
-  const _railAdmin = el('rail-admin');
-  if (_railAdmin) {
-    _railAdmin.addEventListener('click', () => {
-      // Try to open admin modal
-      const adminBtn = document.querySelector('[data-modal="admin-modal"]') || el('tool-admin-btn');
-      if (adminBtn) adminBtn.click();
     });
   }
 
