@@ -1,0 +1,162 @@
+# Example Model Hub catalog — copy to data/titan-models.yaml (local only, gitignored).
+# Adjust paths, VRAM, and launchers for your host. See docs/setup.md.
+
+version: 1
+
+vram:
+  gpu_total_mb: 16384
+  reserve_mb: 1200
+  scheduler_url: http://127.0.0.1:8150
+
+roles:
+  general:
+    model_id: qwen3-8b
+    profile_id: fast
+    unit: llama-qwen
+    endpoint_port: 8000
+  vision:
+    model_id: gemma-vision
+    profile_id: vision
+    unit: llama-gemma
+    endpoint_port: 8001
+
+models:
+  llm:
+    - id: qwen3-8b
+      display_name: Qwen3 8B Instruct (GGUF Q4)
+      source: huggingface
+      repo_id: Qwen/Qwen3-8B-GGUF
+      gguf_file: Qwen3-8B-Q4_K_M.gguf
+      vram_mb:
+        fast: 6000
+      capabilities: [chat, tools]
+
+    - id: gemma-vision
+      display_name: Gemma 4 12B IT (vision)
+      source: huggingface
+      repo_id: unsloth/gemma-4-12b-it-GGUF
+      gguf_file: gemma-4-12b-it-UD-Q5_K_XL.gguf
+      mmproj_file: mmproj-F16.gguf
+      vram_mb:
+        vision: 11800
+      capabilities: [chat, vision, multimodal]
+      mmproj: true
+
+  sd:
+    - id: thisisreal-xl
+      display_name: ThisIsReal SDXL v3.0
+      source: local
+      path: thisisrealSDXL_v30.safetensors
+      vae: sdxl_vae.safetensors
+      style: realistic
+      vram_mb: 8000
+
+    - id: nova-anime
+      display_name: Nova Anime XL IL v19
+      source: local
+      path: novaAnimeXL_ilV190.safetensors
+      style: anime
+      vram_mb: 7500
+
+    - id: pixel-storm-xl
+      display_name: Pixel Storm XL v1.0
+      source: local
+      path: pixel_storm_XL-V1.0.safetensors
+      style: pixelart
+      vram_mb: 7500
+
+    - id: dark-beast-krea
+      display_name: Dark Beast KREA 2
+      source: local
+      path: darkBeastINT8Convrot2_darkBeastKREA2FP8.safetensors
+      style: krea
+      arch: krea2
+      vram_mb: 12000
+      llm_path: krea/text_encoders/Qwen3VL-4B-Instruct-Q4_K_M.gguf
+      vae_path: krea/vae/qwen_image_vae.safetensors
+
+  tts:
+    - id: fugassa-supertonic-3
+      display_name: Fugassa TTS — Supertonic-3
+      engine: supertonic
+      source: archive
+      url: https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2
+      archive_dir: sherpa-onnx-supertonic-3-tts-int8-2026-05-11
+      size_mb: 123
+      cpu_only: true
+      fugassa_default: true
+      languages: [en, cs, uk]
+
+launch_profiles:
+  llm:
+    - id: fast
+      display_name: Fast
+      model_id: qwen3-8b
+      unit: llama-qwen
+      launcher: /path/to/your/llama-launch.sh
+      required: true
+    - id: vision
+      display_name: Vision
+      model_id: gemma-vision
+      unit: llama-gemma
+      launcher: /path/to/your/gemma-launch.sh
+      required: true
+
+  sd:
+    - id: realistic
+      display_name: Realistic
+      model_id: thisisreal-xl
+      unit: diffusion
+      launcher: /path/to/your/diffusion-launch.sh
+      chat_defaults:
+        style: realistic
+        width: 1024
+        height: 1024
+        quality: high
+        steps: 32
+        cfg_scale: 6.5
+    - id: anime
+      display_name: Anime
+      model_id: nova-anime
+      unit: diffusion
+      launcher: /path/to/your/diffusion-launch.sh
+      chat_defaults:
+        style: anime
+        width: 1024
+        height: 1024
+        quality: high
+        steps: 28
+        cfg_scale: 7.0
+    - id: pixelart
+      display_name: Pixel Art
+      model_id: pixel-storm-xl
+      unit: diffusion
+      launcher: /path/to/your/diffusion-launch.sh
+      chat_defaults:
+        style: pixelart
+        width: 1024
+        height: 1024
+        quality: high
+        steps: 28
+        cfg_scale: 5.5
+    - id: krea
+      display_name: KREA
+      model_id: dark-beast-krea
+      unit: diffusion
+      launcher: /path/to/your/diffusion-launch.sh
+      chat_defaults:
+        style: krea
+        width: 960
+        height: 1440
+        quality: high
+        steps: 12
+        cfg_scale: 1.0
+
+downloads:
+  hf_cache_dir: ./data/huggingface
+  sd_dir: ./data/sd-models
+  tts_dir: ./data/tts_models
+  sources:
+    llm: [huggingface]
+    sd: [huggingface, civitai]
+    tts: [archive]

@@ -1,425 +1,353 @@
-# Odysseus Setup Guide
+# TITAN Setup Guide
 
-This page keeps the detailed install, deployment, troubleshooting, and configuration notes out of the front README.
+Detailed install, deployment, model stack, and configuration for **TITAN** (by Fugarius) — a fork of [Odysseus](https://github.com/pewdiepie-archdaemon/odysseus) with Model Hub, VRAM scheduler, image pipeline, and **Fugassa** (D&D campaign engine).
+
+Most day-to-day setup happens inside the app (**Settings**, **Model Hub**, **VRAM Scheduler**). Use `.env` for deployment defaults and `data/titan-models.yaml` for local model catalogs (gitignored — see [example catalog](titan-models.example.yaml)).
+
+---
 
 ## Quick Start
 
-> **Branch note:** `dev` is the default branch and contains the latest development changes, but it may be unstable. For the more stable curated branch, use [`main`](https://github.com/pewdiepie-archdaemon/odysseus/tree/main).
+**Branch:** `dev` on https://github.com/lukasfuscic19/Titan
 
-Defaults work out of the box: clone, run, then configure models/search/email
-inside **Settings**. Only edit `.env` for deployment-level overrides like
-`APP_BIND`, `APP_PORT`, `AUTH_ENABLED`, `DATABASE_URL`, or a pre-seeded admin password.
+Defaults work out of the box for the workspace shell. Image generation, Fugassa, and local LLM serving need the **host stack** (titan-scheduler + launch scripts) described below.
 
-On first setup, Odysseus creates an admin account (`admin` unless
-`ODYSSEUS_ADMIN_USER` is set) and prints a temporary password in the terminal.
-For Docker installs, the same line is in `docker compose logs odysseus`.
-Use that for the first login, then change it in **Settings**.
+On first boot TITAN creates an admin account (`admin` unless `ODYSSEUS_ADMIN_USER` is set) and prints a temporary password in the terminal. For Docker: `docker compose logs odysseus`.
 
-Contributing? See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, testing, and
-pull request guidelines.
+### Docker (workspace — recommended baseline)
 
-### Docker (recommended)
 ```bash
-git clone https://github.com/pewdiepie-archdaemon/odysseus.git
-cd odysseus
-cp .env.example .env       # optional, but recommended for explicit defaults
+git clone https://github.com/lukasfuscic19/Titan.git
+cd Titan
+cp .env.example .env
 docker compose up -d --build
 ```
-To include optional extras in the image (PDF viewer, Office extraction; includes AGPL PyMuPDF), build with `docker compose build --build-arg INSTALL_OPTIONAL=true` before `up`.
 
-Open `http://localhost:7000` when the containers are healthy. Docker Compose
-binds the web UI to `127.0.0.1` by default. If the port is taken, set
-`APP_PORT=7001` in `.env` and recreate the container. Set `APP_BIND=0.0.0.0`
-only when you intentionally want LAN/reverse-proxy access.
+Open `http://localhost:7000`. Compose binds the UI to `127.0.0.1` by default. Change `APP_PORT` in `.env` if 7000 is taken. Set `APP_BIND=0.0.0.0` only when you intentionally want LAN/reverse-proxy access.
 
-> **On Apple Silicon (M-series) Macs:** Docker can't reach the Metal GPU, so
-> Cookbook serves local models on CPU only. For GPU-accelerated model serving,
-> run natively instead — see [Apple Silicon](#apple-silicon) below.
+**Optional extras in the image** (PDF viewer, Office extraction, Fugassa TTS, STT, DDG search — includes AGPL PyMuPDF):
 
-### Native Linux / macOS
 ```bash
-git clone https://github.com/pewdiepie-archdaemon/odysseus.git
-cd odysseus
+docker compose build --build-arg INSTALL_OPTIONAL=true
+docker compose up -d
+```
+
+### Local dev overlay (TITAN UI + hot reload)
+
+Copy the template and adjust paths on your machine only:
+
+```bash
+cp docker-compose.override.example.yml docker-compose.override.yml
+```
+
+Never commit `docker-compose.override.yml` (Vault mounts, tokens, personal paths).
+
+### Full TITAN stack (chat + images + Fugassa)
+
+TITAN splits the stack:
+
+| Component | Where it runs | Port |
+|-----------|---------------|------|
+| TITAN web app | Docker (`odysseus` service) | `7000` |
+| ChromaDB, SearXNG, ntfy | Docker | `8100`, `8080`, `8091` |
+| **titan-scheduler** (VRAM / Model Hub backend) | **Host** | `8150` |
+| llama.cpp / sd.cpp (LLM + SD) | **Host** (systemd or launch scripts) | `8000+` |
+
+1. Start Docker workspace (above).
+2. Run **titan-scheduler** on the host (`http://127.0.0.1:8150/health`).
+3. Copy [docs/titan-models.example.yaml](titan-models.example.yaml) → `data/titan-models.yaml` and fix launchers/paths.
+4. Enable `docker-compose.override.yml` env: `TITAN_SCHEDULER_URL`, `TITAN_IMAGE_VIA_SCHEDULER`, `TITAN_MODELS_CONFIG`, `TITAN_SD_DIR`.
+5. Open **Model Hub** (sidebar) to download/load models; **VRAM Scheduler** for GPU status.
+
+See also: [ControlNet](CONTROLNET.md), [Fugassa TTS plan](fugassa-tts-plan.md), [identity backends removal](IDENTITY_REMOVAL_IPADAPTER_PHOTOMAKER.md).
+
+### Native Linux / macOS (app only)
+
+```bash
+git clone https://github.com/lukasfuscic19/Titan.git
+cd Titan
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+pip install -r requirements-optional.txt   # recommended for full TITAN features
 python setup.py
 python -m uvicorn app:app --host 127.0.0.1 --port 7000
 ```
-Requirements: Python 3.11+. Cookbook also needs `tmux` for background model
-downloads and serves. The app itself is lightweight; local model serving is the
-heavy part and depends on the model, runtime, GPU, and VRAM, so small hosts can
-connect to API or remote model servers instead. Use `--host 0.0.0.0` only when you intentionally want LAN/reverse-proxy access.
+
+**Requirements:** Python **3.11+**. Optional: `tmux` if you still use legacy Cookbook download paths (TITAN Model Hub replaces Cookbook serve).
 
 ### Apple Silicon
-Docker on macOS cannot use the Metal GPU. For GPU-accelerated Cookbook on an
-M-series Mac, run Odysseus natively:
+
+Docker on macOS cannot use Metal. For GPU-accelerated local models on M-series Macs, run TITAN natively:
 
 ```bash
-git clone https://github.com/pewdiepie-archdaemon/odysseus.git
-cd odysseus
 ./start-macos.sh
 ```
 
-It launches at `http://127.0.0.1:7860`. To expose it to your phone over a trusted LAN/VPN such as Tailscale, bind all interfaces:
+Default URL: `http://127.0.0.1:7860` (port 7860 avoids macOS AirPlay on 7000). Keep `AUTH_ENABLED=true` before binding outside loopback.
 
-```bash
-ODYSSEUS_HOST=0.0.0.0 ./start-macos.sh
-# then open http://<tailscale-ip>:7860
+### Native Windows
+
+```powershell
+git clone https://github.com/lukasfuscic19/Titan.git
+cd Titan
+powershell -ExecutionPolicy Bypass -File .\launch-windows.ps1
 ```
 
-The script also reads `.env` at startup, so `APP_BIND=0.0.0.0` and `APP_PORT`
-set there are picked up automatically without a command-line override each run.
+For local models on Windows, [Ollama](https://ollama.com/download) is the easiest path — add `http://localhost:11434/v1` in **Settings**. Full titan-scheduler + sd.cpp stack is Linux-first.
 
-Keep `AUTH_ENABLED=true` (the default) before binding outside loopback. Do not
-expose this port directly to the public internet. To build a clickable app wrapper:
+---
 
-```bash
-./build-macos-app.sh
-```
+## Python requirements
 
-<details>
-<summary>Cookbook, GPU, Ollama, and troubleshooting notes</summary>
+### Core (`requirements.txt`) — installed by default
 
-**Docker bundled services.** Compose starts Odysseus, ChromaDB, SearXNG, and
-ntfy. Odysseus and the bundled service ports bind to `127.0.0.1` by default, so
-they are reachable from the host but not exposed to your LAN/public internet
-unless you opt in.
+| Package | Purpose |
+|---------|---------|
+| `fastapi`, `uvicorn`, `python-multipart` | Web server |
+| `python-dotenv`, `pydantic`, `pydantic-settings` | Config & validation |
+| `httpx`, `httpx2` | HTTP client (runtime + test client) |
+| `SQLAlchemy` | Database ORM |
+| `pypdf`, `beautifulsoup4`, `charset-normalizer` | Document/HTML parsing |
+| `numpy` | Numeric helpers |
+| `chromadb-client` | Vector store HTTP client (talks to bundled ChromaDB) |
+| `fastembed` | Local ONNX embeddings (RAG, semantic memory, tool selection) |
+| `sqlite-vec` | Fugassa per-save semantic recall (`vec0` in game.db) |
+| `youtube-transcript-api` | YouTube transcript fetch |
+| `markdown`, `nh3` | Research report rendering + HTML sanitization |
+| `icalendar`, `python-dateutil`, `caldav` | Calendar import/export & CalDAV sync |
+| `cryptography`, `bcrypt`, `pyotp`, `qrcode[pil]` | Secrets, auth, 2FA |
+| `mcp` | Model Context Protocol |
+| `croniter` | Scheduled tasks |
+| `pytest`, `pytest-asyncio` | Test suite |
 
-**Cookbook storage in Docker.** Downloads live in `./data/huggingface`
-(`~/.cache/huggingface` in the container). Cookbook-installed Python CLIs and
-serve engines live in `./data/local` (`~/.local` in the container), so they
-survive container recreation.
-
-**Remote servers.** In **Cookbook -> Settings -> Servers**, generate the
-Odysseus SSH key and add the public key to the remote server's
-`~/.ssh/authorized_keys`. From the host you can also run:
-
-```bash
-ssh-copy-id -i data/ssh/id_ed25519.pub user@server
-```
-
-**Docker GPU overlays.** CPU-only users can skip this section. Cookbook can
-only detect GPUs that Docker exposes to the container — if the host runtime or
-device passthrough is not configured, Cookbook sees the iGPU, another card, or
-CPU instead of your intended GPU.
-
-For NVIDIA, `scripts/check-docker-gpu.sh` diagnoses GPU passthrough and can
-optionally install the host runtime or update `.env`.
+Install:
 
 ```bash
-# Read-only diagnostic (default — installs nothing, never edits .env):
-scripts/check-docker-gpu.sh
-
-# Print OS-specific install commands without running them:
-scripts/check-docker-gpu.sh --print-install-commands
-
-# Install NVIDIA Container Toolkit on Ubuntu/Debian (requires sudo):
-scripts/check-docker-gpu.sh --install-nvidia-toolkit
-
-# Write COMPOSE_FILE to .env (only when GPU passthrough is confirmed working):
-scripts/check-docker-gpu.sh --enable-nvidia-overlay
-
-# Full assisted setup — install toolkit, then enable overlay if passthrough works:
-scripts/check-docker-gpu.sh --install-nvidia-toolkit --enable-nvidia-overlay
+pip install -r requirements.txt
 ```
 
-Safety notes:
-- The app never installs host GPU runtime automatically.
-- The app never edits `.env` automatically.
-- `.env` is only modified when `--enable-nvidia-overlay` is explicitly passed,
-  and only after GPU passthrough succeeds. `--yes` skips prompts but does not
-  bypass the passthrough gate.
-- `.env.bak.*` backups created by `--enable-nvidia-overlay` are ignored by
-  Git and the Docker build context.
+### Optional (`requirements-optional.txt`) — feature unlocks
 
-To enable manually without the script, add this to `.env`:
+Recommended for a **full TITAN** install (Fugassa TTS, STT, Office docs, PDF forms, DDG search):
+
+| Package | Feature |
+|---------|---------|
+| `faster-whisper` | Local speech-to-text (microphone → text). Optional `torch` for CUDA STT. |
+| `ddgs` | DuckDuckGo search provider |
+| `PyMuPDF` | PDF page rendering & form filling (**AGPL-3.0** — see [ACKNOWLEDGMENTS.md](../ACKNOWLEDGMENTS.md)) |
+| `markitdown[docx,pptx,xlsx,xls]` | Office/EPUB → Markdown extraction for attachments & RAG |
+| `sherpa-onnx` | **Fugassa GM narration** (Supertonic-3 TTS, CPU-only) |
+
+Install:
 
 ```bash
-COMPOSE_FILE=docker-compose.yml:docker/gpu.nvidia.yml
+pip install -r requirements-optional.txt
 ```
 
-**AMD / ROCm.** AMD setup is read-only diagnostic plus manual `.env` edit. Run:
+Docker one-liner: `docker compose build --build-arg INSTALL_OPTIONAL=true`
+
+### Faster installs with uv (optional)
 
 ```bash
-scripts/check-docker-amd-gpu.sh
+uv venv venv --python 3.13
+uv pip install -r requirements.txt -r requirements-optional.txt
+python setup.py
 ```
 
-Then add the reported values to `.env`, replacing `RENDER_GID` with your host's
-numeric render group id:
+Reproducible lockfile: `uv pip compile requirements.txt -o requirements.lock` then `uv pip sync requirements.lock`.
+
+---
+
+## Recommended models
+
+Catalog lives in **`data/titan-models.yaml`** (local, gitignored). Start from [titan-models.example.yaml](titan-models.example.yaml).
+
+Download via **Model Hub** (sidebar) or configure entries manually. VRAM figures are approximate — adjust `vram_mb` for your GPU.
+
+### LLM roles (chat & agents)
+
+| Role | Recommended model | Format | VRAM (typ.) | Notes |
+|------|-------------------|--------|-------------|-------|
+| **General** (default chat, tools, Fugassa GM) | Qwen3 8B–35B Instruct | GGUF Q4_K_M+ | 6–16 GB | Native tool calling on Qwen3+ |
+| **Vision** | Gemma 4 12B IT + mmproj | GGUF + mmproj | ~12 GB | Multimodal chat, image understanding |
+| **Task / utility** | Same as general or smaller Qwen3 / Llama 3.1 8B | GGUF | 4–8 GB | Background jobs, tidying |
+| **Research** | Larger context model or API endpoint | GGUF / API | varies | Long reports; can be remote |
+| **Embeddings** (built-in) | `sentence-transformers/all-MiniLM-L6-v2` | ONNX via fastembed | CPU ~50 MB | Auto-download on first use; override with `EMBEDDING_URL` |
+
+Load/unload is handled by **titan-scheduler** + Model Hub — not legacy Cookbook `serve_model`.
+
+### Stable Diffusion (image gen & Fugassa scenes)
+
+Used by `generate_image`, Image Studio, and Fugassa asset jobs via **sd.cpp** on the host:
+
+| Style ID | Checkpoint | Prompt style | VRAM (typ.) |
+|----------|------------|--------------|-------------|
+| `realistic` | **ThisIsReal SDXL v3.0** | Tag-style descriptors | ~8 GB |
+| `anime` | **Nova Anime XL IL v19** | Danbooru-style tags | ~7.5 GB |
+| `pixelart` | **Pixel Storm XL v1.0** | Pixel-art tags | ~7.5 GB |
+| `krea` | **Dark Beast KREA 2** | Natural-language prose, CFG≈1, ~12 steps | ~12 GB + aux encoders |
+
+Store checkpoints under `data/sd-models/`. KREA needs bundled `llm_path` + `vae_path` (see example yaml).
+
+**ControlNet (optional):** SDXL Canny for Fugassa scene refinement — convert with `scripts/convert_sdxl_controlnet_for_sdcpp.py`. See [CONTROLNET.md](CONTROLNET.md).
+
+### TTS (Fugassa GM narration)
+
+| Model | Engine | Size | Languages | VRAM |
+|-------|--------|------|-----------|------|
+| **Supertonic-3** (recommended) | sherpa-onnx | ~123 MB | en, cs, uk | **0** (CPU) |
+| Piper voices (optional) | sherpa-onnx | ~13–20 MB each | per voice | CPU |
+
+Preset in Model Hub: **Fugassa TTS (Supertonic-3)**. Without `sherpa-onnx` + model, Fugassa TTS is skipped (no fallback).
+
+### API providers (no local VRAM)
+
+Configure in **Settings → Providers**: OpenAI, Anthropic, Google, Groq, Together, etc. TITAN discovers models from OpenAI-compatible endpoints (`LLM_HOST`, `LLM_HOSTS`, Ollama, LM Studio).
+
+---
+
+## Docker bundled services
+
+Compose starts TITAN, ChromaDB, SearXNG, and ntfy on loopback by default.
 
 ```bash
-COMPOSE_FILE=docker-compose.yml:docker/gpu.amd.yml
-RENDER_GID=989
+docker compose ps
+docker compose logs --tail=120 odysseus
+curl -s http://127.0.0.1:8150/health    # host scheduler (when running)
 ```
 
-For NVIDIA/AMD GPU support, also read the comments in the selected overlay file: docker/gpu.nvidia.yml or docker/gpu.amd.yml.
+**Storage:** `./data/huggingface` (HF cache), `./data/local` (legacy Cookbook CLIs), `./data/sd-models`, `./data/tts_models`, `./data/app.db` — all gitignored.
 
-**Stack-management UIs (Portainer, Coolify, Dockhand, etc.).** These tools
-often accept only a single Compose file and do not reliably honor `COMPOSE_FILE`
-or multiple `-f` overlays. CLI users should keep using the `COMPOSE_FILE`
-overlay workflow above. For stack UIs, point the stack at one of the standalone
-files instead, which bundle the base stack plus the GPU settings:
-
-- `docker-compose.gpu-nvidia.yml` — still requires the NVIDIA Container Toolkit
-  on the host.
-- `docker-compose.gpu-amd.yml` — still requires host ROCm/kfd/DRI setup, the
-  `video`/`render` group membership, and `RENDER_GID` when needed.
-
-The base `docker-compose.yml` plus the `docker/gpu.*.yml` overlays remain the
-source of truth; the standalone files mirror them for single-file deployments.
-
-Verify after enabling either overlay:
-
-```bash
-docker compose exec odysseus nvidia-smi -L   # NVIDIA
-docker compose exec odysseus sh -lc 'test -e /dev/kfd && test -d /dev/dri && ls -l /dev/kfd /dev/dri/renderD*'  # AMD
-```
-
-> **GPU passthrough ≠ llama.cpp CUDA.** `nvidia-smi` passing inside the
-> container confirms Docker GPU access, but llama.cpp also needs `cudart` and
-> the CUDA Toolkit at runtime. If Cookbook logs show `Unable to find cudart
-> library`, `Could NOT find CUDAToolkit`, `CUDA Toolkit not found`, or
-> tensors/layers assigned to CPU, that is a Cookbook/llama.cpp build issue —
-> not a Docker passthrough failure. Reinstall the serve engine via
-> **Cookbook → Dependencies** to get a CUDA-enabled build.
->
-> The same split applies to AMD/ROCm: seeing `/dev/kfd` and `/dev/dri` inside
-> the container confirms device passthrough, not ROCm userspace or a
-> ROCm-enabled vLLM/llama.cpp build. `rocm-smi` and `rocminfo` are not expected
-> inside the slim Odysseus image.
-
-**Ollama with Docker.** If Ollama runs on the host, add this endpoint in
-Settings:
+**Host Ollama from Docker:**
 
 ```text
 http://host.docker.internal:11434/v1
 ```
 
-Ollama must listen outside its own loopback interface:
+Run Ollama with `OLLAMA_HOST=0.0.0.0:11434 ollama serve`.
+
+---
+
+## GPU (Docker)
+
+CPU-only works; local LLM/SD performance needs GPU passthrough on the host scheduler side.
 
 ```bash
-OLLAMA_HOST=0.0.0.0:11434 ollama serve
+scripts/check-docker-gpu.sh                    # NVIDIA diagnostic
+scripts/check-docker-amd-gpu.sh              # AMD diagnostic
 ```
 
-This connects Odysseus in Docker to an Ollama server that is already running on
-your host machine; it does not start Ollama inside the container.
-`host.docker.internal` is Docker's hostname for the host machine from inside the
-container. Cookbook **Serve** is a separate workflow for serving downloaded
-models through Odysseus/llama.cpp, so Windows users with an existing Ollama
-install usually only need to add the endpoint in Settings.
-
-**Useful checks.**
+Enable NVIDIA overlay in `.env`:
 
 ```bash
-docker compose ps
-docker compose logs --tail=120 odysseus
-docker compose logs odysseus | grep -E 'ChromaDB|MemoryVectorStore|DEGRADED'
+COMPOSE_FILE=docker-compose.yml:docker/gpu.nvidia.yml
 ```
 
-**macOS details.** `start-macos.sh` installs Homebrew deps, creates the venv,
-runs setup, and starts uvicorn on port `7860` because AirPlay often holds
-`7000`. It uses llama.cpp/Ollama for Metal. vLLM/SGLang are CUDA/ROCm-only and
-do not run on macOS. MLX-only models are not served by Odysseus.
+Verify: `docker compose exec odysseus nvidia-smi -L`
 
-</details>
+> GPU passthrough ≠ CUDA-enabled llama.cpp build. If Cookbook/scheduler logs show missing `cudart`, reinstall the serve engine via Model Hub dependencies.
 
-### Native Windows
+---
 
-**One-command launcher** (creates the venv, installs deps, runs setup, starts the
-server; safe to re-run):
+## Troubleshooting
 
-```powershell
-git clone https://github.com/pewdiepie-archdaemon/odysseus.git
-cd odysseus
-powershell -ExecutionPolicy Bypass -File .\launch-windows.ps1
-```
+### ChromaDB HTTP-only fallback
 
-Or do it by hand:
+If `chromadb-client` conflicts with full `chromadb`:
 
-```powershell
-git clone https://github.com/pewdiepie-archdaemon/odysseus.git
-cd odysseus
-py -3.11 -m venv venv
-venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python setup.py
-python -m uvicorn app:app --host 127.0.0.1 --port 7000
-```
-
-If `python` points at an older interpreter, use `py -3.12` (or another installed
-3.11+ version) for the venv step.
-
-**Requirements:** Python 3.11+. The core app (chat, agent, memory, documents,
-email, calendar, deep research) runs fully native. For full **Cookbook** background
-model downloads and the agent shell tool, also install
-[Git for Windows](https://git-scm.com/download/win) (provides `bash.exe`).
-Local GPU *serving* of vLLM/SGLang needs Linux/WSL2; for a local model on Windows,
-[Ollama](https://ollama.com/download) is the easiest path — point Odysseus at
-`http://localhost:11434/v1` in Settings.
-
-Open `http://localhost:7000`, log in with the generated admin password,
-and configure everything else inside **Settings**.
-
-## Troubleshooting & Advanced Setup
-
-### `chromadb-client` conflicts with embedded ChromaDB
-If `chromadb-client` (the lightweight HTTP-only package) is installed alongside the full `chromadb` package, Odysseus starts but ChromaDB silently falls back to HTTP-only mode and fails.
-
-**Fix:** uninstall `chromadb-client` and force-reinstall the full package:
 ```bash
 ./venv/bin/pip uninstall chromadb-client -y
 ./venv/bin/pip install --force-reinstall chromadb
 ```
 
-### HTTPS + LAN/Tailscale exposure
-To expose Odysseus on a local network or Tailscale with HTTPS:
-1. Change the bind address to `0.0.0.0` in `.env` (`APP_BIND=0.0.0.0` or `ODYSSEUS_HOST=0.0.0.0`).
-2. Generate a locally-trusted cert for your LAN/Tailscale IPs using [mkcert](https://github.com/FiloSottile/mkcert):
-   ```bash
-   mkcert -install
-   mkcert -cert-file cert.pem -key-file key.pem 192.168.1.100 tailscale-ip
-   ```
-3. Run `uvicorn` with the generated certs:
-   ```bash
-   python -m uvicorn app:app --host 0.0.0.0 --port 7000 --ssl-certfile=cert.pem --ssl-keyfile=key.pem
-   ```
-4. Install the `mkcert` CA on any other device you want to access Odysseus from (e.g., for iOS, email the `rootCA.pem` to yourself, install the profile, and trust it in Certificate Trust Settings).
+(TITAN ships `chromadb-client` by default — only needed when running embedded ChromaDB natively.)
 
-### Optional Dependencies
-`requirements-optional.txt` contains packages that unlock extra features. It is not installed by default.
+### Image gen returns scheduler errors
 
-| Package | Feature unlocked |
-|---------|-----------------|
-| `faster-whisper` | Local speech-to-text (microphone -> text) via the "local" STT provider. |
-| `ddgs` | DuckDuckGo as a search provider option. |
-| `PyMuPDF` | PDF page rendering in the side viewer panel and form-filling. (Note: AGPL-3.0) |
-| `markitdown` | Office/EPUB document text extraction (converts .docx/.xlsx/.pptx/.xls/.epub to Markdown). |
+1. `curl http://127.0.0.1:8150/health`
+2. Check `TITAN_SCHEDULER_URL` in override (Docker: `http://host.docker.internal:8150`)
+3. Confirm SD checkpoint paths in `data/titan-models.yaml` match files on disk
+4. VRAM Scheduler → **Služby** tab: load SD profile
 
-### Faster, reproducible installs with uv (optional)
-[uv](https://docs.astral.sh/uv/) works as a drop-in replacement for the
-venv + pip steps in the native install guides, no project changes are needed but this change results in faster installs along with a lockfile for reproducible environments. After [installing `uv`](https://docs.astral.sh/uv/getting-started/installation/), use:
+### Fugassa TTS silent
 
-```bash
-uv venv venv --python 3.13
-uv pip install -r requirements.txt
-# then continue as usual: python setup.py, uvicorn, ...
-```
-
-`requirements.txt` is intentionally unpinned, so two installs at different times can produce different package versions. If you want a reproducible environment (e.g. across your own machines, or to roll back after a bad upgrade), snapshot and restore exact versions with:
-
-```bash
-uv pip compile requirements.txt -o requirements.lock   # snapshot current resolution
-uv pip sync requirements.lock                          # reproduce it exactly later
-```
-
-`requirements.lock` is gitignored and platform-specific (compile it on the OS you deploy to). Regenerate it deliberately when you want to take upgrades. The plain `uv pip install -r requirements.txt` keeps following the unpinned requirements like pip does.
+1. `pip install sherpa-onnx` (or `INSTALL_OPTIONAL=true` Docker build)
+2. Model Hub → TTS → download Supertonic-3
+3. Pause menu → Audio → pick language & voice
 
 ### Outlook / Office 365 email
-Odysseus email accounts currently use IMAP/SMTP username-password auth. Outlook
-and Microsoft 365 generally require OAuth instead, so normal Microsoft mailbox
-passwords will fail. See [docs/email-outlook.md](docs/email-outlook.md) for the
-current limitation and the planned integration direction.
+
+IMAP password auth usually fails — see [email-outlook.md](email-outlook.md).
+
+---
 
 ## Security Notes
-Odysseus is a self-hosted workspace with powerful local tools: shell access, file uploads, model downloads, web research, email/calendar integrations, and API tokens. Treat it like an admin console.
 
-- Keep `AUTH_ENABLED=true` for any network-accessible deployment.
-- Keep `LOCALHOST_BYPASS=false` outside local development.
-- Use `SECURE_COOKIES=true` when Odysseus is served through HTTPS by a trusted reverse proxy or private access gateway.
-- Do not expose it directly to the public internet without HTTPS and a trusted reverse proxy or private access layer.
-- Keep `.env`, `data/`, `logs/`, databases, uploads, generated media, backups, auth/session files, API keys, and model/provider tokens out of Git and private shares. They are ignored by default.
-- Review `data/auth.json` after first boot: disable open signup unless you intentionally want it, make only your own account admin, and keep demo/test accounts non-admin.
-- Non-admin users do not get shell/Python/file read/write by default, and admin-only routes/tools such as MCP management, API tokens, webhooks, model/cookbook serving, backup/vault, and app settings are admin-gated. Other features are controlled by per-user privileges, so review each user's privileges before exposing a deployment.
-- Rotate any API keys or tokens that were ever pasted into a shared chat, demo, screenshot, or log.
-- If you enable API tokens or webhooks, create separate tokens per integration and delete unused ones.
-- Prefer binding manual development runs to `127.0.0.1`; bind to `0.0.0.0` only when you intentionally want LAN/reverse-proxy access.
-- Keep ChromaDB, SearXNG, ntfy, Ollama, vLLM, llama.cpp, databases, and raw model/provider APIs internal-only. Expose only the authenticated Odysseus web/API entrypoint through your trusted proxy or private access layer.
-- Before publishing a fork, run `git status --short` and confirm no private files from `.env`, `data/`, `logs/`, uploads, backups, or local databases are staged.
+TITAN is a self-hosted admin console (shell, MCP, email, vault, model serving). See [SECURITY.md](../SECURITY.md).
 
-### Private or proxied deployments
-Odysseus serves plain HTTP on its app port. Docker Compose binds Odysseus and the bundled services to `127.0.0.1` by default, so a typical production/private setup is:
-
-1. Keep Odysseus on localhost, for example `127.0.0.1:7000`.
-2. Terminate HTTPS at a trusted reverse proxy or private access gateway.
-3. Put the authenticated Odysseus web/API entrypoint behind that layer.
-4. Keep raw service and model ports internal-only.
-
-Cloudflare Access, Tailscale, Caddy, nginx, and Traefik can all fit this pattern; none are required by Odysseus. If your access layer reaches Odysseus on the same host, proxy to `http://127.0.0.1:7000` and keep `AUTH_ENABLED=true`, `LOCALHOST_BYPASS=false`, and `SECURE_COOKIES=true`.
-`ALLOWED_ORIGINS` lists exact permitted origins for cross-origin browser/API clients; ordinary same-origin reverse-proxy access usually does not need a special CORS entry.
-
-Common internal-only ports from the default docs/compose setup:
+- Keep `AUTH_ENABLED=true`, `LOCALHOST_BYPASS=false` outside dev.
+- Never commit `.env`, `docker-compose.override.yml`, or anything under `data/`.
+- Expose only the authenticated web entrypoint — keep ChromaDB, SearXNG, scheduler, and raw model ports internal.
 
 | Port | Service |
-|---|---|
-| `7000` | Odysseus raw app port |
+|------|---------|
+| `7000` | TITAN web app |
+| `8150` | titan-scheduler (host) |
 | `8080` | SearXNG |
 | `8091` | ntfy |
-| `8100` | ChromaDB host port for manual/compose access |
-| `11434` | Ollama |
-| `8000-8020` | Common local model/provider APIs |
+| `8100` | ChromaDB |
+| `8000–8020` | Local LLM/SD APIs |
+
+---
 
 ## Configuration
-Most setup is done inside the app with `/setup` or **Settings**. Use `.env`
-for deployment-level defaults and secrets you want present before first boot.
-Key settings:
+
+### Key `.env` variables
 
 | Variable | Default | Description |
-|---|---|---|
-| `LLM_HOST` | `localhost` | Your LLM server (e.g. `llm-host.local:8000`) |
-| `LLM_HOSTS` | -- | Comma-separated list for model discovery |
-| `OPENAI_API_KEY` | -- | Optional OpenAI key. Prefer adding providers in the app unless pre-seeding. |
-| `SEARXNG_INSTANCE` | `http://localhost:8080` | SearXNG URL. Docker overrides this to `http://searxng:8080`. |
-| `SEARXNG_SECRET` | generated on first Docker boot | Optional SearXNG cookie/CSRF secret. Leave blank unless you need to pin it. |
-| `APP_BIND` | `127.0.0.1` | Docker Compose host bind address for the web UI. Use `0.0.0.0` only for intentional LAN/reverse-proxy access. |
-| `APP_PORT` | `7000` | Docker Compose host port for the web UI. |
-| `APP_DATA_DIR` | `./data` | Docker Compose host directory for application data volumes. |
-| `APP_LOGS_DIR` | `./logs` | Docker Compose host directory for application logs. |
-| `AUTH_ENABLED` | `true` | Enable/disable login |
-| `LOCALHOST_BYPASS` | `false` | Development-only auth bypass for loopback requests. Keep false for shared/network deployments. |
-| `ALLOWED_ORIGINS` | `http://localhost,http://127.0.0.1` | Comma-separated exact permitted origins for cross-origin browser/API clients. |
-| `SECURE_COOKIES` | `false` | Set true when serving Odysseus through HTTPS at a trusted proxy or private access gateway. |
-| `DATABASE_URL` | `sqlite:///./data/app.db` | Database connection string |
-| `CHROMADB_HOST` | `localhost` | ChromaDB host for vector memory. Docker overrides this to `chromadb`. |
-| `CHROMADB_PORT` | `8100` | ChromaDB port for manual host runs. Docker overrides this to `8000`. |
-| `EMBEDDING_URL` | -- | OpenAI-compatible embeddings endpoint |
-| `ODYSSEUS_CHAT_UPLOAD_MAX_BYTES` | `10485760` | Chat/agent attachment cap in bytes. Raise for larger local PDFs or text documents. |
-| `ODYSSEUS_GALLERY_UPLOAD_MAX_BYTES` | `104857600` | Gallery image upload cap in bytes (100 MB). |
-| `ODYSSEUS_GALLERY_TRANSFORM_UPLOAD_MAX_BYTES` | `26214400` | Gallery transform input cap in bytes (25 MB). |
-| `ODYSSEUS_MEMORY_IMPORT_MAX_BYTES` | `10485760` | Memory import file cap in bytes (10 MB). |
-| `ODYSSEUS_PERSONAL_UPLOAD_MAX_BYTES` | `26214400` | Personal document upload cap in bytes (25 MB). |
-| `ODYSSEUS_EMAIL_COMPOSE_UPLOAD_MAX_BYTES` | `26214400` | Email compose attachment cap in bytes (25 MB). |
-| `ODYSSEUS_STT_MAX_AUDIO_BYTES` | `26214400` | Speech-to-text audio cap in bytes (25 MB). |
-| `ODYSSEUS_ICS_MAX_BYTES` | `10485760` | Calendar `.ics` import cap in bytes (10 MB). |
+|----------|---------|-------------|
+| `APP_BIND` / `APP_PORT` | `127.0.0.1` / `7000` | Docker UI bind |
+| `AUTH_ENABLED` | `true` | Login required |
+| `DATABASE_URL` | `sqlite:///./data/app.db` | SQLite path |
+| `CHROMADB_HOST` / `CHROMADB_PORT` | `localhost` / `8100` | Vector store (Docker overrides) |
+| `SEARXNG_INSTANCE` | `http://localhost:8080` | Web search |
+| `EMBEDDING_URL` | — | Optional remote embeddings API |
+| `FASTEMBED_MODEL` | `all-MiniLM-L6-v2` | Local embedding model name |
 
-All upload-limit vars are validated (must be a positive integer) and optional; an invalid value fails fast at startup.
+### TITAN-specific (usually in `docker-compose.override.yml`)
 
-### Built-in MCP servers (optional setup)
+| Variable | Example | Description |
+|----------|---------|-------------|
+| `TITAN_SCHEDULER_URL` | `http://host.docker.internal:8150` | VRAM scheduler API |
+| `TITAN_IMAGE_VIA_SCHEDULER` | `true` | Route image gen through scheduler |
+| `TITAN_MODELS_CONFIG` | `/app/data/titan-models.yaml` | Model catalog path |
+| `TITAN_SD_DIR` | `/app/data/sd-models` | SD checkpoints mount |
+| `TITAN_HOST_DATA_DIR` | `./data` | Host data root for path resolution |
 
-Odysseus auto-registers a few built-in MCP servers at startup. The npx-based ones (currently the browser server, `@playwright/mcp`) only start when their npm package is already in the local npx cache. If a package isn't cached, that server is skipped with a startup log message explaining what to do, so a fresh install does not block on a multi-minute npm download or hang if Playwright system deps are missing.
+Upload limits (`ODYSSEUS_*_MAX_BYTES`) — see `.env.example`.
 
-To enable the browser MCP (page navigation, screenshots, vision), run once:
-
-```bash
-npx -y @playwright/mcp@latest --version
-```
-
-That installs `@playwright/mcp` plus Playwright (~300MB total). Restart Odysseus and the server will register at startup.
+---
 
 ## Architecture
+
 ```
-app.py                   # FastAPI entry point
-core/      auth, database, middleware, constants
-src/       llm_core, agent_loop, agent_tools, chat_processor, search/
-routes/    chat, session, document, memory, model … endpoints
-services/  docs, memory, search, hwfit (Cookbook) …
-static/    index.html + app.js + style.css + js/ (modular front-end)
-docs/      landing page (index.html) + preview clips
+app.py                     # FastAPI entry
+core/                      # auth, database, middleware
+src/                       # llm_core, agent_loop, tools
+routes/                    # chat, documents, titan hub/scheduler proxies
+titan/                     # image pipeline, Fugassa, hub config patches
+services/                  # memory, search, TTS (Supertonic)
+static/                    # TITAN UI (titanNavChrome, modelHub, fugassa/)
+docs/                      # this guide + Fugassa/ControlNet plans
 ```
 
-## Data
-All user data lives in `data/` (gitignored): `app.db` (sessions, messages, documents),
-`memory.json`, `presets.json`, `uploads/`, `personal_docs/`, `chroma/`, `settings.json`.
+**Data (gitignored):** `data/app.db`, sessions, `memory.json`, uploads, `personal_docs/`, `chroma/`, `titan-models.yaml`, SD/TTS model files.
 
-To back up or restore everything in `data/`, see the
-[Backup & Restore guide](docs/backup-restore.md).
+Backup: [backup-restore.md](backup-restore.md).
+
+---
+
+## Contributing
+
+See [CONTRIBUTING.md](../CONTRIBUTING.md). Upstream Odysseus docs remain useful for shared subsystems; TITAN-specific behavior is documented here and in `docs/fugassa-*.md`.
