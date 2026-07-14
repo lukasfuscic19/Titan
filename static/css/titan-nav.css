@@ -387,6 +387,12 @@ body:not(.sidebar-collapsed):not(.hamburger-only) > #hamburger-btn.hamburger-fix
   display: none !important;
 }
 
+/* CSS fallback: rail and expanded sidebar are mutually exclusive (sidebar-layout.js).
+   Keeps layout sane even if app.js fails to boot. */
+body:has(#sidebar:not(.hidden)):not(:has(#icon-rail.mobile-mini)) #icon-rail {
+  display: none !important;
+}
+
 .hamburger-btn.titan-toggle-btn svg {
   display: block;
 }

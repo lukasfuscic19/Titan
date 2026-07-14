@@ -223,8 +223,8 @@
   </script>
   <link rel="stylesheet" href="/static/style.css?v=20260714">
   <link rel="stylesheet" href="/static/css/fugassa.css?v=20260714">
-  <link rel="stylesheet" href="/static/css/titan-nav.css?v=20260716d">
-  <link rel="modulepreload" href="/static/app.js?v=20260715">
+  <link rel="stylesheet" href="/static/css/titan-nav.css?v=20260715a">
+  <link rel="modulepreload" href="/static/app.js?v=20260715a">
   <link rel="modulepreload" href="/static/js/chat.js">
   <link rel="modulepreload" href="/static/js/ui.js">
   <link rel="modulepreload" href="/static/js/sessions.js">
@@ -2520,12 +2520,12 @@
 <script type="module" src="/static/js/admin.js"></script>
 <script type="module" src="/static/js/assistant.js"></script>
 <script type="module">
-  import { mountTitanNavChrome } from '/static/js/titanNavChrome.js?v=20260716d';
+  import { mountTitanNavChrome } from '/static/js/titanNavChrome.js?v=20260715a';
   const _bootTitanChrome = () => { try { mountTitanNavChrome(); } catch (e) { console.error('Titan nav chrome:', e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _bootTitanChrome, { once: true });
   else _bootTitanChrome();
 </script>
-<script type="module" src="/static/app.js?v=20260715"></script>  <!-- app.js must be LAST -->
+<script type="module" src="/static/app.js?v=20260715a"></script>  <!-- app.js must be LAST -->
 <script type="module" src="/static/js/init.js?v=20260714"></script>
 <script type="module" src="/static/js/a11y.js?v=20260714"></script>
 <script nonce="{{CSP_NONCE}}">
