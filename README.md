@@ -12,12 +12,11 @@
 <p align="center">
   <a href="#quick-start">Quick Start</a> ·
   <a href="docs/setup.md">Setup</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a> ·
-  <a href="CONTRIBUTORS.md">Contributors</a>
+  <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 <p align="center">
-  Forked from <a href="https://github.com/pewdiepie-archdaemon/odysseus">Odysseus</a> (AGPL-3.0). Credits: <a href="CONTRIBUTORS.md">Contributors</a> · <a href="ACKNOWLEDGMENTS.md">Acknowledgments</a>.
+  Forked from <a href="https://github.com/pewdiepie-archdaemon/odysseus">Odysseus</a> (AGPL-3.0). Upstream credits in <a href="ACKNOWLEDGMENTS.md">ACKNOWLEDGMENTS.md</a> · <a href="https://github.com/lukasfuscic19/Titan/graphs/contributors">Contributors</a>.
 </p>
 
 ---
@@ -53,7 +52,7 @@ On top of the Odysseus workspace baseline:
 
 ## Contributing
 
-This is a personal fork. See [CONTRIBUTING.md](CONTRIBUTING.md) for branch model and checks. People and upstream credits: [CONTRIBUTORS.md](CONTRIBUTORS.md).
+This is a personal fork. See [CONTRIBUTING.md](CONTRIBUTING.md) for branch model and checks.
 
 ## Security
 
