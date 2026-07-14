@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="static/icons/icon-512.png" alt="TITAN" width="120">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/titan-wordmark-dark.svg">
+    <img src="docs/titan-wordmark.svg" alt="TITAN by Fugarius" width="280">
+  </picture>
 </p>
 
-<h1 align="center">TITAN</h1>
-
 <p align="center">
-  <strong>by Fugarius</strong><br>
   Self-hosted AI workspace — chat, agents, documents, image pipeline, and <strong>Fugassa</strong> (D&amp;D campaign engine).
 </p>
 

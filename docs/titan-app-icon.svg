@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TITAN">
+  <rect width="512" height="512" rx="112" fill="#121212"/>
+  <g transform="translate(156 106) scale(2.0)">
+    <rect x="18" y="14" width="64" height="19" rx="4" fill="#e06c75"/>
+    <rect x="40.5" y="14" width="19" height="72" rx="4" fill="#e06c75"/>
+    <g fill="#121212">
+      <circle cx="50" cy="45" r="3"/>
+      <circle cx="46" cy="60" r="2.6"/>
+      <circle cx="54" cy="73" r="2.3"/>
+    </g>
+    <g stroke="#121212" stroke-width="1.4" opacity="0.85">
+      <line x1="50" y1="45" x2="46" y2="60"/>
+      <line x1="46" y1="60" x2="54" y2="73"/>
+    </g>
+  </g>
+</svg>

@@ -1,5 +1,12 @@
 # TITAN Setup Guide
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="titan-wordmark-dark.svg">
+    <img src="titan-wordmark.svg" alt="TITAN by Fugarius" width="260">
+  </picture>
+</p>
+
 Detailed install, deployment, model stack, and configuration for **TITAN** (by Fugarius) — a fork of [Odysseus](https://github.com/pewdiepie-archdaemon/odysseus) with Model Hub, VRAM scheduler, image pipeline, and **Fugassa** (D&D campaign engine).
 
 Most day-to-day setup happens inside the app (**Settings**, **Model Hub**, **VRAM Scheduler**). Use `.env` for deployment defaults and `data/titan-models.yaml` for local model catalogs (gitignored — see [example catalog](titan-models.example.yaml)).
