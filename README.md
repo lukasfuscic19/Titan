@@ -40,7 +40,7 @@ On top of the Odysseus workspace baseline:
 
 - **TITAN UI** — rebrand, icon rail, model hub, scheduler panel, image studio wiring.
 - **Image pipeline** — sd.cpp scheduler integration, ControlNet, gallery provenance.
-- **Fugassa** — D&amp;D 5e campaign wizard, gameplay HUD, TTS (Supertonic), asset jobs.
+- **Fugassa** — D&amp;D like campaign wizard, gameplay HUD, TTS (Supertonic). Later on will be released as standalone software.
 - **TTS** — Supertonic pipeline and voice manifest for GM narration.
 
 ## Features (workspace)
